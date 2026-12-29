@@ -9,43 +9,32 @@ export interface EnvironmentConfigModuleOptions<T> {
   configClass: T;
 }
 
+/**
+ * Registers `EnvironmentConfigService` providers for `@Prop` config classes.
+ */
 @Module({})
 export class EnvironmentConfigModule {
+  /**
+   * @param options - One config class, or several. Each gets its own provider,
+   *   injected by `serviceName` when given, else by `EnvironmentConfigService`.
+   *   Register at most one class without a `serviceName`.
+   */
   static forRoot<T>(
     options:
       | EnvironmentConfigModuleOptions<T>
       | EnvironmentConfigModuleOptions<T>[]
   ): DynamicModule {
-    const providers: Provider[] = [];
-    if (Array.isArray(options)) {
-      options.forEach((option) => {
-        providers.push({
-          provide: option.serviceName
-            ? option.serviceName
-            : EnvironmentConfigService,
-          useFactory: (configService: ConfigService) => {
-            return new EnvironmentConfigService<T>(
-              configService,
-              option.configClass as PropClassType<T>
-            );
-          },
-          inject: [ConfigService],
-        });
-      });
-    } else {
-      providers.push({
-        provide: options.serviceName
-          ? options.serviceName
-          : EnvironmentConfigService,
-        useFactory: (configService: ConfigService) => {
-          return new EnvironmentConfigService<T>(
+    const providers: Provider[] = [].concat(options).map(
+      (option: EnvironmentConfigModuleOptions<T>) => ({
+        provide: option.serviceName ?? EnvironmentConfigService,
+        useFactory: (configService: ConfigService) =>
+          new EnvironmentConfigService<T>(
             configService,
-            options.configClass as PropClassType<T>
-          );
-        },
+            option.configClass as PropClassType<T>
+          ),
         inject: [ConfigService],
-      });
-    }
+      })
+    );
 
     return {
       module: EnvironmentConfigModule,

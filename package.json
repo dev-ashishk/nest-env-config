@@ -1,57 +1,62 @@
 {
   "name": "@nodeflip/nest-env-config",
-  "version": "1.0.3",
-  "description": "An environment configuration module for NestJS that allows for easy configuration using decorators.",
+  "version": "1.1.0",
+  "description": "Typed environment configuration for NestJS: bind class properties to env vars with a @Prop decorator, with defaults and number/boolean coercion.",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/test",
+    "!**/*.map"
+  ],
   "scripts": {
     "build": "tsc",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "npm test && npm run build",
     "test": "jest",
     "test:watch": "jest --watchAll"
   },
-  "dependencies": {
+  "peerDependencies": {
+    "@nestjs/common": "^7.6.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0",
+    "@nestjs/config": "^0.6.0 || ^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0",
+    "reflect-metadata": "^0.1.13 || ^0.2.0"
+  },
+  "devDependencies": {
     "@nestjs/common": "^10.0.0",
     "@nestjs/config": "^3.0.0",
     "@nestjs/core": "^10.0.0",
-    "reflect-metadata": "^0.1.13"
-  },
-  "devDependencies": {
     "@nestjs/testing": "^10.0.0",
     "@types/jest": "^29.5.12",
     "@types/node": "^14.14.31",
     "jest": "^26.6.3",
+    "reflect-metadata": "^0.1.13",
     "ts-jest": "^26.5.6",
     "typescript": "^4.1.5"
   },
   "keywords": [
-    "nestjs-config",
-    "nestjs-env-config",
-    "nestjs-config-env",
-    "nestjs-common",
-    "nest-config",
-    "nest-env-config",
-    "nest-common",
     "nestjs",
     "nest",
-    "typescript",
-    "env",
-    "env variables",
-    "environement",
-    "environement variables",
-    "dotenv",
-    "module",
+    "nestjs-config",
+    "nestjs-env-config",
+    "nest-env-config",
     "config",
-    "nestjs config module",
-    "dynamic",
-    "decorator"
+    "configuration",
+    "env",
+    "environment",
+    "environment-variables",
+    "dotenv",
+    "decorator",
+    "typescript"
   ],
   "author": "Ashish Kumar",
   "license": "MIT",
   "publishConfig": {
-    "registry": "https://registry.npmjs.org"
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
   },
-  "private": false,
-  "repository": "https://github.com/nodeflip/nest-env-config",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nodeflip/nest-env-config.git"
+  },
   "engines": {
     "node": ">=16"
   },

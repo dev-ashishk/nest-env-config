@@ -1,8 +1,0 @@
-# Exclude test files from src
-/src/**/*.spec.ts
-/src/**/*.test.ts
-
-# Exclude test files from dist
-/dist/test
-src
-jest.config.js

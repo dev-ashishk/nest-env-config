@@ -1,181 +1,133 @@
-![example workflow](https://github.com/nodeflip/nest-env-config/actions/workflows/test.yml/badge.svg)
-[![npm version](https://badge.fury.io/js/%40nodeflip%2Fnest-env-config.svg)](https://badge.fury.io/js/%40nodeflip%2Fnestjs-env-config)
-[![downloads](https://img.shields.io/npm/dm/@nodeflip/nest-env-config.svg)](https://www.npmjs.com/package/@nodeflip/nestjs-env-config)
+[![tests](https://github.com/nodeflip/nest-env-config/actions/workflows/test.yml/badge.svg)](https://github.com/nodeflip/nest-env-config/actions/workflows/test.yml)
+[![npm version](https://img.shields.io/npm/v/@nodeflip/nest-env-config.svg)](https://www.npmjs.com/package/@nodeflip/nest-env-config)
+[![downloads](https://img.shields.io/npm/dm/@nodeflip/nest-env-config.svg)](https://www.npmjs.com/package/@nodeflip/nest-env-config)
 
-# 🚀 Nest Environment Configuration Module
+# @nodeflip/nest-env-config
 
-## Overview
+Typed environment configuration for NestJS. Declare a class, mark each property with `@Prop("ENV_NAME", default)`, and inject the resolved values as a plain object.
 
-The `@nodeflip/nest-env-config` module provides a convenient way to manage environment configuration in your NestJS applications. By using decorators, you can define configuration properties that are automatically populated from environment variables with optional default values. This module ensures that your configuration is strongly typed and easily accessible throughout your application.
+```typescript
+export class AppConfig {
+  @Prop("APP_PORT", 3000)
+  port: number; // APP_PORT=8080 gives 8080 (a number, not "8080")
+}
+```
 
 ## Installation
 
-To install the module, run the following command:
-
 ```bash
-npm install @nodeflip/nest-env-config
+npm install @nodeflip/nest-env-config @nestjs/config
 ```
 
-## How to use it ?
-### Setting Up the Module
-First, import the EnvironmentConfigModule in your application's module and call the forRoot method with your configuration class.
+`@nestjs/common`, `@nestjs/config` and `reflect-metadata` are peer dependencies. Tested on Nest 7 and Nest 11.
+
+## Usage
+
+### 1. Define a config class
 
 ```typescript
-import { Module } from '@nestjs/common';
-import { EnvironmentConfigModule } from '@nodeflip/nest-env-config';
-import { AppConfig } from './app-config';
-import { DBConfig } from './db-config';
+import { Prop } from "@nodeflip/nest-env-config";
+
+export class AppConfig {
+  @Prop("APP_PORT", 3000)
+  port: number;
+
+  @Prop("APP_ENV", "development")
+  env: string;
+
+  @Prop("ENABLE_LOGGING", false)
+  logging: boolean;
+
+  @Prop("DATABASE_URL")
+  databaseUrl: string;
+}
+```
+
+### 2. Register it
+
+```typescript
+import { Module } from "@nestjs/common";
+import { EnvironmentConfigModule } from "@nodeflip/nest-env-config";
+
+import { AppConfig } from "./app.config";
+import { DBConfig } from "./db.config";
 
 @Module({
   imports: [
-    EnvironmentConfigModule.forRoot({configClass: AppConfig}),
-    EnvironmentConfigModule.forRoot({configClass: DBConfig, serviceName: 'DB_CONFIG_SERVICE'})
+    EnvironmentConfigModule.forRoot({ configClass: AppConfig }),
+    EnvironmentConfigModule.forRoot({ configClass: DBConfig, serviceName: "DB_CONFIG" }),
   ],
 })
 export class AppModule {}
 ```
 
-### Creating a Configuration Class
-Define a configuration class and use the @Prop decorator to specify the environment variables and their default values.
-```typescript
-import { Prop } from '@nodeflip/nest-env-config';
+A class registered without `serviceName` is injected as `EnvironmentConfigService`. Give every other class its own `serviceName`: two classes without one share an injection token, and you get only one of them.
 
-export class AppConfig {
-  @Prop('APP_PORT', 3000)
-  public port: number;
-
-  @Prop('APP_ENV', 'development')
-  public env: string;
-
-  @Prop('DATABASE_URL')
-  public databaseUrl: string;
-}
-```
-## Injecting the Configuration Service
-Inject the EnvironmentConfigService into your services to access the configuration properties.
+### 3. Inject it
 
 ```typescript
-import { Injectable } from '@nestjs/common';
-import { EnvironmentConfigService } from '@nodeflip/nest-env-config';
-import { AppConfig } from './app-config';
-import { DBConfig } from './db-config';
+import { Inject, Injectable } from "@nestjs/common";
+import { EnvironmentConfigService } from "@nodeflip/nest-env-config";
+
+import { AppConfig } from "./app.config";
+import { DBConfig } from "./db.config";
 
 @Injectable()
 export class AppService {
   constructor(
-    private readonly appConfigService: EnvironmentConfigService<AppConfig>,
-    @Inject('DB_CONFIG_SERVICE') private readonly dbConfigService: EnvironmentConfigService<DBConfig>
-  ) {
-    console.log(this.appConfigService.config);
-    console.log(this.dbConfigService.config);
-  }
+    private readonly appConfig: EnvironmentConfigService<AppConfig>,
+    @Inject("DB_CONFIG") private readonly dbConfig: EnvironmentConfigService<DBConfig>,
+  ) {}
 
   getPort(): number {
-    return this.dbConfigService.config.port;
+    return this.appConfig.config.port;
   }
 }
 ```
 
+## How values are resolved
+
+Values are read through `ConfigService` from `@nestjs/config`, so `.env` files and `process.env` both work. The module calls `ConfigModule.forRoot({ isGlobal: true })` for you.
+
+| Env value | Result |
+|---|---|
+| unset or empty (`FOO=`) | the default from `@Prop` |
+| `"8080"` on a `number` property | `8080` |
+| `"0"` on a `number` property | `0`, not the default |
+| `"true"` or `"1"` on a `boolean` property | `true` |
+| `"false"` or `"0"` on a `boolean` property | `false` |
+| `"abc"` on a `number`, `"yes"` on a `boolean` | startup fails with an error naming the variable |
+| anything on a `string` property | the raw string |
+
+The property type comes from TypeScript's `emitDecoratorMetadata`, which Nest projects turn on by default. Without it, the type of the default value is used.
+
+Config classes can extend each other. A subclass gets its parent's properties, and the parent is left unchanged.
+
 ## Testing
-The EnvironmentConfigModule can be easily tested using the NestJS testing utilities. Below is an example of how to set up and test the configuration service.
 
-##### Example Test Configuration Class
+Set env vars before compiling the testing module:
+
 ```typescript
-import { Prop } from '@nodeflip/nest-env-config';
+import { Test } from "@nestjs/testing";
+import { EnvironmentConfigModule, EnvironmentConfigService } from "@nodeflip/nest-env-config";
 
-export class DBConfig {
-  @Prop('DB_NAME', 'test_db')
-  name: string;
+import { AppConfig } from "./app.config";
 
-  @Prop('DB_USERNAME', 'test_user')
-  username: string;
+it("reads APP_PORT", async () => {
+  process.env.APP_PORT = "8080";
+  const module = await Test.createTestingModule({
+    imports: [EnvironmentConfigModule.forRoot({ configClass: AppConfig })],
+  }).compile();
 
-  @Prop('DB_PASSWORD', 'test_password')
-  password: string;
-
-  @Prop('DB_HOST', 'test_host')
-  host: string;
-
-  @Prop('DB_PORT', 5432)
-  port: number;
-
-  @Prop('ENABLE_LOGGING', false)
-  logging: boolean;
-}
-```
-##### Example Test Suite
-```typescript
-import { Test, TestingModule } from '@nestjs/testing';
-import { EnvironmentConfigModule } from '@nodeflip/nest-env-config';
-import { EnvironmentConfigService } from '@nodeflip/nest-env-config';
-import { DBConfig } from './db-config';
-
-describe('EnvironmentConfigService', () => {
-  let service: EnvironmentConfigService<DBConfig>;
-
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [EnvironmentConfigModule.forRoot({configClass: DBConfig})],
-    }).compile();
-
-    service = module.get<EnvironmentConfigService<DBConfig>>(EnvironmentConfigService);
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  it('should retrieve configuration properties', () => {
-    const config = service.config;
-    expect(config).toBeDefined();
-    expect(config.name).toBe('test_db');
-    expect(config.username).toBe('test_user');
-    expect(config.password).toBe('test_password');
-    expect(config.host).toBe('test_host');
-    expect(config.port).toBe(5432);
-    expect(config.logging).toBe(false);
-  });
+  const { config } = module.get<EnvironmentConfigService<AppConfig>>(EnvironmentConfigService);
+  expect(config.port).toBe(8080);
 });
 ```
 
-## Package Contents
-
-The module includes the following main components:
-
-- **EnvironmentConfigModule**: The module to be imported into your application module.
-- **EnvironmentConfigService**: A service that provides access to the configuration properties.
-- **Prop Decorator**: A decorator for defining configuration properties.
-
-### EnvironmentConfigModule
-
-The `EnvironmentConfigModule` is a dynamic module that registers the `EnvironmentConfigService` with the specified configuration class.
-
-### EnvironmentConfigService
-
-The `EnvironmentConfigService` retrieves the configuration values from the environment variables and maps them to the properties defined in the configuration class.
-
-### Prop Decorator
-
-The `Prop` decorator is used to define class properties that will be populated with values from the environment variables.
-
 ## Contributing
 
-Contributions are welcome! Please follow the standard GitHub workflow to contribute to this project.
-
-1. Fork the repository.
-2. Create a new branch.
-3. Make your changes.
-4. Open a pull request.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md), and run `npm test` before opening a PR.
 
 ## License
 
-This project is licensed under the MIT License.
-
-## Dependencies
-
-- `@nestjs/common`
-- `@nestjs/config`
-- `@nestjs/core`
-- `reflect-metadata`
-
-Enjoy using `@nodeflip/nest-env-config`!
+MIT
