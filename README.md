@@ -1,4 +1,4 @@
-[![tests](https://github.com/nodeflip/nest-env-config/actions/workflows/test.yml/badge.svg)](https://github.com/nodeflip/nest-env-config/actions/workflows/test.yml)
+[![tests](https://github.com/dev-ashishk/nest-env-config/actions/workflows/test.yml/badge.svg)](https://github.com/dev-ashishk/nest-env-config/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/@nodeflip/nest-env-config.svg)](https://www.npmjs.com/package/@nodeflip/nest-env-config)
 [![downloads](https://img.shields.io/npm/dm/@nodeflip/nest-env-config.svg)](https://www.npmjs.com/package/@nodeflip/nest-env-config)
 

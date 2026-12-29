@@ -20,11 +20,11 @@ We enforce a Code of Conduct in all interactions within our community. Please fa
 
 ## Reporting Issues
 
-If you encounter a bug, inconsistency, or have a feature request, please check the [issue tracker](https://github.com/nodeflip/nest-env-config/issues) to see if it has already been reported or discussed. If not, feel free to [create a new issue](https://github.com/nodeflip/nest-env-config/issues/new).
+If you encounter a bug, inconsistency, or have a feature request, please check the [issue tracker](https://github.com/dev-ashishk/nest-env-config/issues) to see if it has already been reported or discussed. If not, feel free to [create a new issue](https://github.com/dev-ashishk/nest-env-config/issues/new).
 
 ## Feature Requests
 
-We welcome suggestions for new features or improvements. Please ensure your feature request is clear and provides sufficient context. You can submit your ideas via [GitHub Issues](https://github.com/nodeflip/nest-env-config/issues/new).
+We welcome suggestions for new features or improvements. Please ensure your feature request is clear and provides sufficient context. You can submit your ideas via [GitHub Issues](https://github.com/dev-ashishk/nest-env-config/issues/new).
 
 ## Contributing Code
 
@@ -73,7 +73,7 @@ To start contributing to `@nodeflip/nest-env-config`, follow these steps:
 
 3. **Submit a Pull Request**:
 
-   - Go to the [Pull Requests](https://github.com/nodeflip/nest-env-config/pulls) tab of the original repository.
+   - Go to the [Pull Requests](https://github.com/dev-ashishk/nest-env-config/pulls) tab of the original repository.
    - Click on "New Pull Request".
    - Provide a clear title and description for your pull request, explaining the purpose of your changes.
 
@@ -87,6 +87,6 @@ To start contributing to `@nodeflip/nest-env-config`, follow these steps:
 
 Join our community to connect with other contributors and users:
 
-- [GitHub Discussions](https://github.com/nodeflip/nest-env-config/discussions)
+- [GitHub Issues](https://github.com/dev-ashishk/nest-env-config/issues)
 
 Thank you for contributing to `@nodeflip/nest-env-config`! Your involvement helps improve our project and supports the community of NestJS developers. We look forward to reviewing your contributions!

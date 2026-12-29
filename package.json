@@ -55,13 +55,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nodeflip/nest-env-config.git"
+    "url": "git+https://github.com/dev-ashishk/nest-env-config.git"
   },
   "engines": {
     "node": ">=16"
   },
-  "homepage": "https://github.com/nodeflip/nest-env-config#readme",
+  "homepage": "https://github.com/dev-ashishk/nest-env-config#readme",
   "bugs": {
-    "url": "https://github.com/nodeflip/nest-env-config/issues"
+    "url": "https://github.com/dev-ashishk/nest-env-config/issues"
   }
 }
