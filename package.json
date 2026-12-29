@@ -1,7 +1,7 @@
 {
   "name": "@nodeflip/nest-env-config",
-  "version": "1.1.0",
-  "description": "Typed environment configuration for NestJS: bind class properties to env vars with a @Prop decorator, with defaults and number/boolean coercion.",
+  "version": "2.0.0",
+  "description": "Typed environment config for NestJS: bind class properties to env vars with @Prop, inject the class directly, and fail at startup on missing or invalid values.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
@@ -17,7 +17,6 @@
   },
   "peerDependencies": {
     "@nestjs/common": "^7.6.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0",
-    "@nestjs/config": "^0.6.0 || ^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0",
     "reflect-metadata": "^0.1.13 || ^0.2.0"
   },
   "devDependencies": {
