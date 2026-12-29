@@ -4,22 +4,25 @@
 
 # @nodeflip/nest-env-config
 
-Typed environment configuration for NestJS. Declare a class, mark each property with `@Prop("ENV_NAME", default)`, and inject the resolved values as a plain object.
+Typed environment config for NestJS with one decorator and no runtime dependencies. Mark properties with `@Prop`, register the class, and inject it like any other provider. A missing or malformed variable stops the app at startup, before it serves a request.
 
 ```typescript
 export class AppConfig {
-  @Prop("APP_PORT", 3000)
-  port: number; // APP_PORT=8080 gives 8080 (a number, not "8080")
+  @Prop("DATABASE_URL")
+  databaseUrl: string; // required
+
+  @Prop("PORT", 3000)
+  port: number; // PORT=8080 gives the number 8080
 }
 ```
 
 ## Installation
 
 ```bash
-npm install @nodeflip/nest-env-config @nestjs/config
+npm install @nodeflip/nest-env-config
 ```
 
-`@nestjs/common`, `@nestjs/config` and `reflect-metadata` are peer dependencies. Tested on Nest 7 and Nest 11.
+`@nestjs/common` and `reflect-metadata` are peer dependencies, already present in any Nest app. Tested on Nest 7 and Nest 11.
 
 ## Usage
 
@@ -29,19 +32,33 @@ npm install @nodeflip/nest-env-config @nestjs/config
 import { Prop } from "@nodeflip/nest-env-config";
 
 export class AppConfig {
-  @Prop("APP_PORT", 3000)
-  port: number;
+  @Prop("DATABASE_URL")
+  databaseUrl: string;
 
-  @Prop("APP_ENV", "development")
-  env: string;
+  @Prop("PORT", 3000)
+  port: number;
 
   @Prop("ENABLE_LOGGING", false)
   logging: boolean;
 
-  @Prop("DATABASE_URL")
-  databaseUrl: string;
+  @Prop("SENTRY_DSN", undefined)
+  sentryDsn?: string;
+
+  get baseUrl(): string {
+    return `http://localhost:${this.port}`;
+  }
 }
 ```
+
+The second argument decides whether a variable is required:
+
+| Declaration | When the variable is unset or empty |
+|---|---|
+| `@Prop("DATABASE_URL")` | startup fails |
+| `@Prop("PORT", 3000)` | `3000` |
+| `@Prop("SENTRY_DSN", undefined)` | `undefined` |
+
+The injected value is an instance of your class, not a plain object, so getters and methods work.
 
 ### 2. Register it
 
@@ -50,79 +67,94 @@ import { Module } from "@nestjs/common";
 import { EnvironmentConfigModule } from "@nodeflip/nest-env-config";
 
 import { AppConfig } from "./app.config";
-import { DBConfig } from "./db.config";
+import { DbConfig } from "./db.config";
 
 @Module({
   imports: [
-    EnvironmentConfigModule.forRoot({ configClass: AppConfig }),
-    EnvironmentConfigModule.forRoot({ configClass: DBConfig, serviceName: "DB_CONFIG" }),
+    EnvironmentConfigModule.forRoot({
+      configClasses: [AppConfig, DbConfig],
+      isGlobal: true,
+    }),
   ],
 })
 export class AppModule {}
 ```
 
-A class registered without `serviceName` is injected as `EnvironmentConfigService`. Give every other class its own `serviceName`: two classes without one share an injection token, and you get only one of them.
+With `isGlobal: true`, every module can inject the classes. Without it, only modules that import this one can.
 
 ### 3. Inject it
 
 ```typescript
-import { Inject, Injectable } from "@nestjs/common";
-import { EnvironmentConfigService } from "@nodeflip/nest-env-config";
+import { Injectable } from "@nestjs/common";
 
 import { AppConfig } from "./app.config";
-import { DBConfig } from "./db.config";
 
 @Injectable()
 export class AppService {
-  constructor(
-    private readonly appConfig: EnvironmentConfigService<AppConfig>,
-    @Inject("DB_CONFIG") private readonly dbConfig: EnvironmentConfigService<DBConfig>,
-  ) {}
+  constructor(private readonly config: AppConfig) {}
 
   getPort(): number {
-    return this.appConfig.config.port;
+    return this.config.port;
   }
 }
 ```
 
+You don't need a string token or `@Inject`, because the class itself is the injection token.
+
+### Outside dependency injection
+
+`loadConfig` builds the same object without Nest. It's useful in `main.ts`, scripts and unit tests:
+
+```typescript
+import { loadConfig } from "@nodeflip/nest-env-config";
+
+const { port } = loadConfig(AppConfig);
+await app.listen(port);
+
+// In a test, pass the variables instead of touching process.env:
+const config = loadConfig(AppConfig, { DATABASE_URL: "postgres://localhost/test" });
+```
+
 ## How values are resolved
 
-Values are read through `ConfigService` from `@nestjs/config`, so `.env` files and `process.env` both work. The module calls `ConfigModule.forRoot({ isGlobal: true })` for you.
+Values are read from `process.env` when the app starts. This package does not load `.env` files. Use one of these:
+
+- `ConfigModule.forRoot()` from `@nestjs/config`, imported anywhere in your app
+- `node --env-file=.env` on Node 20.6 or later
+- `import "dotenv/config"` at the top of `main.ts`
+
+Each value is converted to the property's declared type:
 
 | Env value | Result |
 |---|---|
-| unset or empty (`FOO=`) | the default from `@Prop` |
-| `"8080"` on a `number` property | `8080` |
-| `"0"` on a `number` property | `0`, not the default |
-| `"true"` or `"1"` on a `boolean` property | `true` |
-| `"false"` or `"0"` on a `boolean` property | `false` |
-| `"abc"` on a `number`, `"yes"` on a `boolean` | startup fails with an error naming the variable |
-| anything on a `string` property | the raw string |
+| `"8080"` on a `number` | `8080` |
+| `"0"` on a `number` | `0`, not the default |
+| `"true"` or `"1"` on a `boolean` | `true` |
+| `"false"` or `"0"` on a `boolean` | `false` |
+| `"abc"` on a `number`, `"yes"` on a `boolean` | startup fails |
+| anything on a `string` | the raw string |
 
-The property type comes from TypeScript's `emitDecoratorMetadata`, which Nest projects turn on by default. Without it, the type of the default value is used.
+The type comes from TypeScript's `emitDecoratorMetadata`, which Nest projects turn on by default. Without it, the type of the default value is used.
+
+When validation fails, one error lists every problem:
+
+```
+Error: Invalid environment for AppConfig:
+  - DATABASE_URL is required
+  - PORT must be a number
+```
+
+Rejected values are left out of the message on purpose, because they may be secrets that would otherwise end up in your logs.
 
 Config classes can extend each other. A subclass gets its parent's properties, and the parent is left unchanged.
 
-## Testing
+## Migrating from 1.x
 
-Set env vars before compiling the testing module:
-
-```typescript
-import { Test } from "@nestjs/testing";
-import { EnvironmentConfigModule, EnvironmentConfigService } from "@nodeflip/nest-env-config";
-
-import { AppConfig } from "./app.config";
-
-it("reads APP_PORT", async () => {
-  process.env.APP_PORT = "8080";
-  const module = await Test.createTestingModule({
-    imports: [EnvironmentConfigModule.forRoot({ configClass: AppConfig })],
-  }).compile();
-
-  const { config } = module.get<EnvironmentConfigService<AppConfig>>(EnvironmentConfigService);
-  expect(config.port).toBe(8080);
-});
-```
+1. Register classes in one call. `forRoot({ configClass: A, serviceName: "X" })` becomes `forRoot({ configClasses: [A] })`.
+2. Inject the class. `EnvironmentConfigService<A>` and `@Inject("X")` become `constructor(private readonly config: A)`. Replace `service.config.port` with `config.port`.
+3. Check every `@Prop` without a default. Those are now required. Add `undefined` as the default for any that should stay optional.
+4. Load `.env` yourself. 1.x called `ConfigModule.forRoot()` for you; 2.0 does not. If you relied on that, add one of the options above.
+5. Check your number and boolean values. 1.x returned every value as a string, so `"false"` was truthy. 2.0 returns real numbers and booleans, and stops at startup on values it cannot convert.
 
 ## Contributing
 
